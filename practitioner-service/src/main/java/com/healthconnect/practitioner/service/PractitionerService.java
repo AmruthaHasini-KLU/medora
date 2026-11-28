@@ -17,22 +17,21 @@ public class PractitionerService {
         this.repository = repository;
     }
 
-    // ✅ CREATE
     public Practitioner create(Practitioner p) {
         return repository.save(p);
     }
 
-    // ✅ GET ALL
+
     public List<Practitioner> getAll() {
         return repository.findAll();
     }
 
-    // ✅ GET BY ID
+    
     public Practitioner getById(Long id) {
         return repository.findById(id).orElse(null);
     }
 
-    // ✅ UPDATE
+ 
     public Practitioner update(Long id, Practitioner p) {
         Practitioner existing = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Practitioner not found"));
@@ -45,7 +44,7 @@ public class PractitionerService {
         return repository.save(existing);
     }
 
-    // ✅ DELETE
+    
     public void delete(Long id) {
         repository.deleteById(id);
     }
