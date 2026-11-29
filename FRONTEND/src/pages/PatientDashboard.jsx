@@ -4,14 +4,13 @@ import AppointmentCard from "../components/AppointmentCard.jsx";
 import DashboardLayout from "../components/DashboardLayout.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import useResource from "../hooks/useResource.js";
-import { sampleAppointments } from "../data/sampleData.js";
 import { getAppointments } from "../services/appointmentService.js";
 
 const loadAppointments = () => getAppointments();
 
 export default function PatientDashboard() {
   const { user } = useAuth();
-  const { data: appointments, loading, warning } = useResource(loadAppointments, sampleAppointments);
+  const { data: appointments, loading, warning } = useResource(loadAppointments);
   const myAppointments = appointments.filter((item) => item.patientEmail === user?.email);
   const pending = myAppointments.filter((item) => String(item.status).toUpperCase() === "PENDING").length;
   const confirmed = myAppointments.filter((item) => String(item.status).toUpperCase() === "CONFIRMED").length;

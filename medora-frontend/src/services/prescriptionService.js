@@ -1,13 +1,29 @@
-import { createId, getPrescriptions as readPrescriptions, savePrescriptions } from "./localStore.js";
+import { apiRequest } from "./apiClient.js";
 
-export function getPrescriptions() {
-  return readPrescriptions();
+function mapPrescription(prescription) {
+  return {
+    ...prescription,
+    id: prescription.prescriptionId,
+    patientEmail: prescription.patientId,
+    doctorEmail: prescription.practitionerEmail,
+    medicine: prescription.medicationDetails,
+    date: prescription.issuedDate,
+  };
 }
 
-export function createPrescription(details) {
-  const prescriptions = readPrescriptions();
-  const prescription = { ...details, id: createId("prescription") };
-  prescriptions.unshift(prescription);
-  savePrescriptions(prescriptions);
-  return prescription;
+export async function getPrescriptions() {
+  const prescriptions = await apiRequest("/api/prescriptions/me");
+  return prescriptions.map(mapPrescription);
+}
+
+export async function createPrescription(details) {
+  const prescription = await apiRequest("/api/prescriptions", {
+    method: "POST",
+    body: JSON.stringify({
+      appointmentId: Number(details.appointmentId),
+      medicationDetails: details.medicationDetails,
+      instructions: details.instructions,
+    }),
+  });
+  return mapPrescription(prescription);
 }

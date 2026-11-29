@@ -1,9 +1,21 @@
-import { getDemoDoctors } from "./localStore.js";
+import { apiRequest } from "./apiClient.js";
 
-export function getDoctors() {
-  return getDemoDoctors();
+function mapDoctor(doctor) {
+  return {
+    ...doctor,
+    id: doctor.practitionerId,
+    doctorId: doctor.practitionerId,
+    fee: doctor.consultationFee,
+    availability: doctor.availabilityStatus,
+  };
 }
 
-export function getDoctorById(id) {
-  return getDemoDoctors().find((doctor) => String(doctor.id ?? doctor.doctorId) === String(id)) ?? null;
+export async function getDoctors() {
+  const doctors = await apiRequest("/api/practitioners/directory");
+  return doctors.map(mapDoctor);
+}
+
+export async function getDoctorById(id) {
+  const doctor = await apiRequest(`/api/practitioners/directory/${encodeURIComponent(id)}`);
+  return mapDoctor(doctor);
 }

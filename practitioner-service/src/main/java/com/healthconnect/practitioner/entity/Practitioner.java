@@ -10,6 +10,7 @@ public class Practitioner {
     private Long practitionerId;
 
     private String name;
+    private String email;
     private String specialization;
     private double consultationFee;
     private String availabilityStatus;
@@ -30,6 +31,14 @@ public class Practitioner {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getSpecialization() {

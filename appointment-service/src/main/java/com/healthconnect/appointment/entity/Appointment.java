@@ -13,6 +13,7 @@ public class Appointment {
 
     private String patientId;
     private String practitionerId;
+    private String practitionerEmail;
 
     private LocalDateTime appointmentTime;
 
@@ -46,6 +47,14 @@ public class Appointment {
 
     public void setPractitionerId(String practitionerId) {
         this.practitionerId = practitionerId;
+    }
+
+    public String getPractitionerEmail() {
+        return practitionerEmail;
+    }
+
+    public void setPractitionerEmail(String practitionerEmail) {
+        this.practitionerEmail = practitionerEmail;
     }
 
     public LocalDateTime getAppointmentTime() {

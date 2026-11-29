@@ -1,35 +1,81 @@
-import { createId, getAccounts, saveAccounts } from "./localStore.js";
+import { apiRequest } from "./apiClient.js";
 
-export function login({ email, password }, expectedRole) {
-  const account = getAccounts().find(
-    (item) => item.email.toLowerCase() === email.trim().toLowerCase(),
-  );
-  if (!account || account.password !== password) {
-    throw new Error("Email or password is incorrect.");
+const ROLES = new Set(["PATIENT", "DOCTOR", "PHARMACIST", "LAB_STAFF", "ADMIN"]);
+
+function mapUser(user) {
+  if (!user?.username || !ROLES.has(user.role)) {
+    throw new Error("The authentication service returned an unsupported account.");
   }
-  if (expectedRole && account.role !== expectedRole) {
-    throw new Error(`This account is registered as a ${account.role.toLowerCase()}. Use the ${account.role.toLowerCase()} login instead.`);
-  }
-  const { password: _password, ...user } = account;
-  return user;
+  return {
+    id: user.id ?? user.username,
+    username: user.username,
+    email: user.username,
+    name: user.name ?? user.username,
+    phone: user.phone ?? "",
+    role: user.role,
+  };
 }
 
-export function register(details) {
-  const accounts = getAccounts();
-  const email = details.email.trim().toLowerCase();
-  if (accounts.some((account) => account.email.toLowerCase() === email)) {
-    throw new Error("An account with this email already exists.");
-  }
-  const account = {
-    ...details,
-    id: createId(details.role === "DOCTOR" ? "doctor" : "patient"),
-    name: details.name.trim(),
-    email,
-    phone: details.phone.trim(),
-    role: details.role,
-  };
-  accounts.push(account);
-  saveAccounts(accounts);
-  const { password: _password, ...user } = account;
-  return user;
+export async function login({ email, password }) {
+  return apiRequest("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username: email.trim().toLowerCase(), password }),
+  });
+}
+
+export async function register(details) {
+  return apiRequest("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({
+      username: details.email.trim().toLowerCase(),
+      password: details.password,
+      name: details.name.trim(),
+      phone: details.phone?.trim() ?? "",
+      role: details.role,
+    }),
+  });
+}
+
+export async function verifyOtp(challengeId, code) {
+  const response = await apiRequest("/auth/otp/verify", {
+    method: "POST",
+    body: JSON.stringify({ challengeId, code }),
+  });
+  return { ...response, user: response.user ? mapUser(response.user) : null };
+}
+
+export async function resendOtp(challengeId) {
+  return apiRequest("/auth/otp/resend", {
+    method: "POST",
+    body: JSON.stringify({ challengeId }),
+  });
+}
+
+export async function requestPasswordReset(username) {
+  return apiRequest("/auth/password-reset/request", {
+    method: "POST",
+    body: JSON.stringify({ username: username.trim().toLowerCase() }),
+  });
+}
+
+export async function resetPassword({ challengeId, code, newPassword }) {
+  return apiRequest("/auth/password-reset", {
+    method: "POST",
+    body: JSON.stringify({ challengeId, code, newPassword }),
+  });
+}
+
+export async function getCurrentUser() {
+  return mapUser(await apiRequest("/auth/me"));
+}
+
+export async function updateCurrentUser(details) {
+  return mapUser(await apiRequest("/auth/me", {
+    method: "PUT",
+    body: JSON.stringify({ name: details.name, phone: details.phone }),
+  }));
+}
+
+export function logout() {
+  return apiRequest("/auth/logout", { method: "POST" });
 }

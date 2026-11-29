@@ -1,22 +1,36 @@
 package com.healthconnect.auth.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtUtilTest {
 
-    @Test
-    void generateToken_containsUsernameAndFutureExpiration() {
-        String token = JwtUtil.generateToken("navya");
-        Claims claims = Jwts.parserBuilder().setSigningKey(
-                        io.jsonwebtoken.security.Keys.hmacShaKeyFor(
-                                "secretkey123secretkey123secretkey123".getBytes()))
-                .build().parseClaimsJws(token).getBody();
+    private static final String SECRET =
+            "auth-service-hs384-unit-test-secret-with-at-least-48-bytes";
 
-        assertEquals("navya", claims.getSubject());
-        assertTrue(claims.getExpiration().after(claims.getIssuedAt()));
+    @Test
+    void generatedTokenUsesHs384AndCarriesTheAuthenticatedIdentity() {
+        JwtUtil jwtUtil = new JwtUtil(SECRET, 60_000);
+        String token = jwtUtil.generateToken("patient@medora.test", "PATIENT");
+
+        Jws<Claims> parsed = Jwts.parserBuilder()
+                .setSigningKey(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .build()
+                .parseClaimsJws(token);
+
+        assertEquals("HS384", parsed.getHeader().getAlgorithm());
+        assertEquals("patient@medora.test", parsed.getBody().getSubject());
+        assertEquals("PATIENT", parsed.getBody().get("role", String.class));
+        assertNotNull(parsed.getBody().getIssuedAt());
+        assertNotNull(parsed.getBody().getExpiration());
+        assertTrue(parsed.getBody().getExpiration().after(parsed.getBody().getIssuedAt()));
     }
 }

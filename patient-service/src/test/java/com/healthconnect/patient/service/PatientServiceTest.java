@@ -7,6 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,10 +43,11 @@ class PatientServiceTest {
     }
 
     @Test
-    void getById_whenMissing_returnsNull() {
+    void getById_whenMissing_throwsNotFound() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertNull(service.getById(99L));
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> service.getById(99L));
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
 
     @Test
@@ -66,10 +69,10 @@ class PatientServiceTest {
     }
 
     @Test
-    void update_whenMissing_returnsNullAndDoesNotSave() {
+    void update_whenMissing_throwsNotFoundAndDoesNotSave() {
         when(repository.findById(1L)).thenReturn(Optional.empty());
 
-        assertNull(service.update(1L, patient("New")));
+        assertThrows(ResponseStatusException.class, () -> service.update(1L, patient("New")));
         verify(repository, never()).save(any());
     }
 

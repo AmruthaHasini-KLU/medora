@@ -20,7 +20,7 @@ export default function DoctorCard({ doctor }) {
         <p className="doctor-qualification">{doctor.qualification ?? "Qualification not provided"}</p>
         <div className="doctor-meta">
           <span>{doctor.experience ? `${doctor.experience} years experience` : "Experience not listed"}</span>
-          {doctor.fee != null && <span>${doctor.fee} <small>consultation</small></span>}
+          {doctor.fee != null && <span>₹{doctor.fee} <small>consultation</small></span>}
         </div>
         {doctor.availability && <p className="availability"><span />{doctor.availability}</p>}
         <div className="doctor-actions">

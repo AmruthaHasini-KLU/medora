@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, HeartPulse, LockKeyhole, Mail, Phon
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/authService.js";
+import { saveAuthFlow } from "../services/authFlowStorage.js";
 
 const initialForm = { name: "", email: "", password: "", confirmPassword: "", phone: "", role: "PATIENT" };
 
@@ -10,13 +11,14 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   function update(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setError("");
     setSuccess("");
@@ -25,8 +27,9 @@ export default function Register() {
     if (form.password.length < 8) return setError("Choose a password with at least 8 characters.");
     if (form.password !== form.confirmPassword) return setError("Your passwords do not match.");
     if (!form.phone.trim()) return setError("Enter your phone number.");
+    setLoading(true);
     try {
-      register({
+      const challenge = await register({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -34,13 +37,18 @@ export default function Register() {
         role: form.role,
         ...(form.role === "DOCTOR" ? { specialization: "General Medicine" } : {}),
       });
-      setSuccess("Registration successful. You can now log in.");
-      window.setTimeout(
-        () => navigate(form.role === "DOCTOR" ? "/doctor/login" : "/patient/login", { replace: true }),
-        900,
-      );
+      const flow = {
+        purpose: challenge.purpose,
+        challengeId: challenge.challengeId,
+        email: form.email.trim().toLowerCase(),
+        role: form.role,
+      };
+      saveAuthFlow(flow);
+      navigate("/verify-otp", { replace: true, state: { flow } });
     } catch (registrationError) {
       setError(registrationError.message || "We could not create your account. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -58,7 +66,7 @@ export default function Register() {
         <div className="form-two-col"><div><label className="field-label" htmlFor="phone">Phone number</label><div className="input-wrap"><Phone size={18} /><input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+1 (555) 000-0000" value={form.phone} onChange={update} /></div></div><div><label className="field-label" htmlFor="role">I am a</label><select className="select-input" id="role" name="role" value={form.role} onChange={update}><option value="PATIENT">Patient</option><option value="DOCTOR">Doctor</option></select></div></div>
         <label className="field-label" htmlFor="register-password">Password</label><div className="input-wrap"><LockKeyhole size={18} /><input id="register-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={update} /><button type="button" className="input-toggle" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
         <label className="field-label" htmlFor="confirm-password">Confirm password</label><div className="input-wrap"><LockKeyhole size={18} /><input id="confirm-password" name="confirmPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Enter your password again" value={form.confirmPassword} onChange={update} /></div>
-        <button className="button button-primary button-full button-large auth-submit">{<>Create account <ArrowRight size={18} /></>}</button>
+        <button className="button button-primary button-full button-large auth-submit" disabled={loading}>{loading ? "Sending code..." : <>Create account <ArrowRight size={18} /></>}</button>
         <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>
         <p className="auth-legal">This is a student project demo. Please do not submit real personal or health information.</p>
       </form></div>

@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+        "jwt.secret=local-test-signing-secret-that-is-long-enough",
         "eureka.client.enabled=false"
 })
 class PatientServiceIntegrationTest {
@@ -33,17 +34,27 @@ class PatientServiceIntegrationTest {
     @Test
     void crudWorkflow_persistsReadsUpdatesAndDeletes() throws Exception {
         String create = mvc.perform(post("/api/patients").contentType(MediaType.APPLICATION_JSON)
+                        .requestAttr("authenticatedUser", "admin@example.test")
+                        .requestAttr("authenticatedRole", "ADMIN")
                         .content("{\"name\":\"Asha\",\"email\":\"asha@example.com\",\"age\":28}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Long id = repository.findAll().get(0).getPatientId();
         assertTrue(create.contains("Asha"));
 
-        mvc.perform(get("/api/patients/" + id)).andExpect(status().isOk())
+        mvc.perform(get("/api/patients/" + id)
+                        .requestAttr("authenticatedUser", "asha@example.com")
+                        .requestAttr("authenticatedRole", "PATIENT"))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("asha@example.com"));
         mvc.perform(put("/api/patients/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .requestAttr("authenticatedUser", "asha@example.com")
+                        .requestAttr("authenticatedRole", "PATIENT")
                         .content("{\"name\":\"Updated\",\"email\":\"updated@example.com\",\"age\":29}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Updated"));
-        mvc.perform(delete("/api/patients/" + id)).andExpect(status().isOk());
+        mvc.perform(delete("/api/patients/" + id)
+                        .requestAttr("authenticatedUser", "admin@example.test")
+                        .requestAttr("authenticatedRole", "ADMIN"))
+                .andExpect(status().isOk());
         assertFalse(repository.existsById(id));
     }
 

@@ -2,44 +2,54 @@
 
 ## Scope
 
-Tests were added for the auth, patient, practitioner, appointment, and prescription
-services. API gateway and discovery server existing context tests were also executed.
-Integration tests use in-memory H2 databases and do not connect to the configured
-PostgreSQL databases.
+Executed the Maven test suites for all ten backend modules: auth, patient,
+practitioner, appointment, prescription, laboratory, payment, pharmacy, API
+gateway, and Eureka discovery server. The suites include unit, controller,
+security, and service/database integration tests where present.
 
 ## Commands
 
-```text
-Backend\auth-service\mvnw.cmd test
-Backend\patient-service\mvnw.cmd test
-Backend\practitioner-service\mvnw.cmd test
-Backend\appointment-service\mvnw.cmd test
-Backend\prescription-service\mvnw.cmd test
-Backend\api-gateway\mvnw.cmd test
-Backend\discovery-server\mvnw.cmd test
+Run the applicable command from each module directory:
+
+```powershell
+.\mvnw.cmd -B test
 ```
 
-## Final result
+The `pharmacy-service` directory's wrapper is named `mvnw`, so run:
+
+```powershell
+.\mvnw -B test
+```
+
+## Results
 
 | Module | Tests | Failures | Errors | Skipped |
 |---|---:|---:|---:|---:|
-| auth-service | 15 | 0 | 0 | 0 |
-| patient-service | 15 | 0 | 0 | 0 |
-| practitioner-service | 12 | 0 | 0 | 0 |
-| appointment-service | 10 | 0 | 0 | 0 |
+| auth-service | 2 | 0 | 0 | 0 |
+| patient-service | 16 | 0 | 0 | 0 |
+| practitioner-service | 14 | 0 | 0 | 0 |
+| appointment-service | 11 | 0 | 0 | 0 |
 | prescription-service | 10 | 0 | 0 | 0 |
+| laboratory-service | 6 | 0 | 0 | 0 |
+| payment-service | 12 | 0 | 0 | 0 |
+| pharmacy-service | 7 | 0 | 0 | 0 |
 | api-gateway | 1 | 0 | 0 | 0 |
 | discovery-server | 1 | 0 | 0 | 0 |
-| **Total** | **64** | **0** | **0** | **0** |
+| **Total** | **80** | **0** | **0** | **0** |
 
-## Observations
+All ten Maven commands exited successfully. Counts reflect the Maven Surefire
+summaries from the executed runs; stale reports left by older or removed test
+classes were not counted.
 
-- The auth service generates JWTs, but its current `SecurityConfig` does not
-  register a JWT authentication filter. A generated JWT therefore does not
-  authenticate a protected request; the security test records the current 403
-  behavior.
-- The entities do not currently declare Bean Validation constraints, so missing
-  JSON fields are not rejected by validation. Tests only assert malformed JSON
-  rejection where that behavior is implemented by Spring MVC.
-- Existing application context tests may log failed Eureka connection attempts
-  when no discovery server is running; the test suites still completed successfully.
+## Test environment and limitations
+
+- Database integration tests use in-memory H2; they do not verify connectivity
+  to the configured PostgreSQL databases.
+- Payment tests use test credentials/test doubles; no live Razorpay transaction
+  was performed.
+- SMTP is not required by these test runs; mail configuration remains disabled
+  in the local auth-service properties.
+- These are backend tests only. Frontend build/workflow tests and deployed
+  end-to-end acceptance tests were not run as part of this execution.
+- A green test suite does not establish full feature coverage. Add tests for
+  uncovered business paths as those features are completed.

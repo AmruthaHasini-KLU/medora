@@ -1,12 +1,22 @@
 import { Search, SlidersHorizontal, Stethoscope } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import DoctorCard from "../components/DoctorCard.jsx";
 import { getDoctors } from "../services/doctorService.js";
 
 export default function FindDoctors() {
   const [query, setQuery] = useState("");
   const [specialty, setSpecialty] = useState("All specialties");
-  const doctors = getDoctors();
+  const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    getDoctors()
+      .then((result) => { if (active) setDoctors(result); })
+      .catch((requestError) => { if (active) setError(requestError.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
   const specialties = useMemo(
     () => ["All specialties", ...new Set(doctors.map((doctor) => doctor.specialization ?? doctor.specialty).filter(Boolean))],
     [doctors],
@@ -36,8 +46,9 @@ export default function FindDoctors() {
           <div className="search-field"><Search size={18} /><input aria-label="Search doctors" placeholder="Search doctors or specialties..." value={query} onChange={(event) => setQuery(event.target.value)} /></div>
           <div className="filter-field"><SlidersHorizontal size={17} /><select aria-label="Filter by specialty" value={specialty} onChange={(event) => setSpecialty(event.target.value)}>{specialties.map((item) => <option key={item}>{item}</option>)}</select></div>
         </div>
-        {filtered.length ? <div className="doctor-grid">{filtered.map((doctor, index) => <DoctorCard doctor={doctor} key={doctor.id ?? doctor.doctorId ?? `${doctor.name}-${index}`} />)}</div> : <div className="empty-state"><div className="empty-icon"><Search size={23} /></div><h3>No doctors found</h3><p>Try a different search or select another specialty.</p><button className="button button-outline" onClick={() => { setQuery(""); setSpecialty("All specialties"); }}>Clear filters</button></div>}
-        <p className="directory-disclaimer">Doctor profiles and appointment availability are fictional demonstration data stored locally in this browser.</p>
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+        {loading ? <div className="loading-panel">Loading practitioner directory...</div> : filtered.length ? <div className="doctor-grid">{filtered.map((doctor, index) => <DoctorCard doctor={doctor} key={doctor.id ?? doctor.doctorId ?? `${doctor.name}-${index}`} />)}</div> : <div className="empty-state"><div className="empty-icon"><Search size={23} /></div><h3>No doctors found</h3><p>{doctors.length ? "Try a different search or select another specialty." : "Practitioner profiles will appear when they are registered."}</p>{doctors.length > 0 && <button className="button button-outline" onClick={() => { setQuery(""); setSpecialty("All specialties"); }}>Clear filters</button>}</div>}
+        <p className="directory-disclaimer">Profiles are provided by the Practitioner service. Appointment requests are confirmed by the assigned provider.</p>
       </section>
     </main>
   );

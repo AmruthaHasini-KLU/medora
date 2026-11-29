@@ -5,12 +5,21 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
-  const dashboardPath = user?.role === "DOCTOR" ? "/doctor/dashboard" : "/patient/dashboard";
+  const dashboardPath = user?.role === "DOCTOR" ? "/doctor/dashboard"
+    : user?.role === "LAB_STAFF" ? "/laboratory"
+    : ["PHARMACIST", "ADMIN"].includes(user?.role) ? "/pharmacy" : "/patient/dashboard";
 
-  function signOut() {
-    logout();
+  async function signOut() {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch (error) {
+      setLogoutError(error.message);
+      return;
+    }
     setOpen(false);
     navigate("/");
   }
@@ -26,6 +35,7 @@ export default function Navbar() {
           {open ? <X size={21} /> : <Menu size={21} />}
         </button>
         <nav className={`main-nav ${open ? "nav-open" : ""}`}>
+          {logoutError && <span className="alert alert-error" role="alert">{logoutError}</span>}
           <NavLink to="/" end onClick={() => setOpen(false)}>Home</NavLink>
           <NavLink to="/find-doctors" onClick={() => setOpen(false)}>Find doctors</NavLink>
           <a href="/#about" onClick={() => setOpen(false)}>About</a>

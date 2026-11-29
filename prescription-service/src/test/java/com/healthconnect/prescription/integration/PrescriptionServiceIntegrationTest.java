@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+        "jwt.secret=local-test-signing-secret-that-is-long-enough",
         "eureka.client.enabled=false"
 })
 class PrescriptionServiceIntegrationTest {
@@ -30,15 +31,29 @@ class PrescriptionServiceIntegrationTest {
     @Autowired private PrescriptionRepository repository;
 
     @Test
-    void createReadDeleteWorkflow_persistsPrescription() throws Exception {
-        mvc.perform(post("/api/prescriptions").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"appointmentId\":7,\"medicationDetails\":\"Medicine\",\"instructions\":\"Once daily\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.appointmentId").value(7));
-        Long id = repository.findAll().get(0).getPrescriptionId();
+    void patientCanOnlyReadOwnPrescription_andAdminCanDelete() throws Exception {
+        com.healthconnect.prescription.entity.Prescription prescription =
+                new com.healthconnect.prescription.entity.Prescription();
+        prescription.setAppointmentId(7L);
+        prescription.setPatientId("patient@example.test");
+        prescription.setPractitionerEmail("doctor@example.test");
+        prescription.setMedicationDetails("Medicine");
+        prescription.setInstructions("Once daily");
+        Long id = repository.save(prescription).getPrescriptionId();
 
-        mvc.perform(get("/api/prescriptions/" + id)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.medicationDetails").value("Medicine"));
-        mvc.perform(delete("/api/prescriptions/" + id)).andExpect(status().isOk());
+        mvc.perform(get("/api/prescriptions/" + id)
+                        .requestAttr("authenticatedUser", "other@example.test")
+                        .requestAttr("authenticatedRole", "PATIENT"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/prescriptions/me")
+                        .requestAttr("authenticatedUser", "patient@example.test")
+                        .requestAttr("authenticatedRole", "PATIENT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].medicationDetails").value("Medicine"));
+        mvc.perform(delete("/api/prescriptions/" + id)
+                        .requestAttr("authenticatedUser", "admin@example.test")
+                        .requestAttr("authenticatedRole", "ADMIN"))
+                .andExpect(status().isOk());
         assertFalse(repository.existsById(id));
     }
 }

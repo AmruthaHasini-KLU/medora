@@ -37,6 +37,7 @@ public class PractitionerService {
                 .orElseThrow(() -> new RuntimeException("Practitioner not found"));
 
         existing.setName(p.getName());
+        existing.setEmail(p.getEmail());
         existing.setSpecialization(p.getSpecialization());
         existing.setConsultationFee(p.getConsultationFee());
         existing.setAvailabilityStatus(p.getAvailabilityStatus());

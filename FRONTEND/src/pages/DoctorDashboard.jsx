@@ -4,7 +4,6 @@ import AppointmentCard from "../components/AppointmentCard.jsx";
 import DashboardLayout from "../components/DashboardLayout.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import useResource from "../hooks/useResource.js";
-import { sampleAppointments } from "../data/sampleData.js";
 import { getAppointments, updateAppointmentStatus } from "../services/appointmentService.js";
 import { useState } from "react";
 
@@ -12,7 +11,7 @@ const loadAppointments = () => getAppointments();
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
-  const { data, setData, loading, warning } = useResource(loadAppointments, sampleAppointments);
+  const { data, setData, loading, warning } = useResource(loadAppointments);
   const [actionError, setActionError] = useState("");
   const [busyId, setBusyId] = useState("");
   const appointments = data.filter((item) => item.doctorEmail === user?.email);
@@ -24,8 +23,10 @@ export default function DoctorDashboard() {
     setActionError("");
     setBusyId(id);
     try {
-      updateAppointmentStatus(id, status);
-      setData((current) => current.map((item) => String(item.id ?? item.appointmentId) === String(id) ? { ...item, status } : item));
+      const appointment = data.find((item) => String(item.id ?? item.appointmentId) === String(id));
+      if (!appointment) throw new Error("This appointment is no longer available.");
+      const updated = await updateAppointmentStatus(id, status, appointment);
+      setData((current) => current.map((item) => String(item.id ?? item.appointmentId) === String(id) ? updated : item));
     } catch (error) {
       setActionError(error.message || `Could not ${status.toLowerCase()} this appointment.`);
     } finally {
@@ -48,7 +49,7 @@ export default function DoctorDashboard() {
           <div className="section-title-row"><div><p className="eyebrow">NEEDS YOUR ATTENTION</p><h2>Appointment requests</h2></div><Link className="text-link" to="/appointments?view=requests">View all <ArrowRight size={16} /></Link></div>
           {loading ? <div className="loading-panel"><span className="spinner" /> Loading requests...</div> : pending.length ? <div className="appointment-list">{pending.slice(0, 4).map((appointment, index) => {
             const id = appointment.id ?? appointment.appointmentId;
-            return <AppointmentCard key={id ?? index} appointment={appointment} actions={<><button className="button button-approve button-small" disabled={busyId === id} onClick={() => decide(id, "CONFIRMED")}><Check size={15} /> Approve</button><button className="button button-reject button-small" disabled={busyId === id} onClick={() => decide(id, "REJECTED")}><X size={15} /> Reject</button></>} />;
+            return <AppointmentCard key={id ?? index} appointment={appointment} actions={<><button className="button button-approve button-small" disabled={busyId === id} onClick={() => decide(id, "CONFIRMED")}><Check size={15} /> Approve</button><button className="button button-reject button-small" disabled={busyId === id} onClick={() => decide(id, "CANCELLED")}><X size={15} /> Cancel</button></>} />;
           })}</div> : <div className="empty-state compact-empty"><div className="empty-icon"><Clock3 size={22} /></div><h3>All caught up</h3><p>New appointment requests will show up here.</p></div>}
         </section>
         <section className="dashboard-section">

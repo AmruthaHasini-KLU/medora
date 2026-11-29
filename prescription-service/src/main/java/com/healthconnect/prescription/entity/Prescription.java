@@ -13,6 +13,8 @@ public class Prescription {
 
     private Long appointmentId;
 
+    private String patientId;
+    private String practitionerEmail;
     private String medicationDetails;
     private String instructions;
 
@@ -24,6 +26,12 @@ public class Prescription {
 
     public Long getAppointmentId() { return appointmentId; }
     public void setAppointmentId(Long appointmentId) { this.appointmentId = appointmentId; }
+
+    public String getPatientId() { return patientId; }
+    public void setPatientId(String patientId) { this.patientId = patientId; }
+
+    public String getPractitionerEmail() { return practitionerEmail; }
+    public void setPractitionerEmail(String practitionerEmail) { this.practitionerEmail = practitionerEmail; }
 
     public String getMedicationDetails() { return medicationDetails; }
     public void setMedicationDetails(String medicationDetails) { this.medicationDetails = medicationDetails; }

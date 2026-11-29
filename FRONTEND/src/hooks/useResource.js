@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
-export default function useResource(loader, fallback = []) {
+const EMPTY_RESOURCE = [];
+
+export default function useResource(loader, fallback = EMPTY_RESOURCE) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [warning, setWarning] = useState("");
@@ -17,10 +19,10 @@ export default function useResource(loader, fallback = []) {
           setWarning("");
         }
         })
-        .catch(() => {
+        .catch((error) => {
         if (active) {
           setData(fallback);
-          setWarning("Could not load the locally saved demo data.");
+          setWarning(error.message || "Could not load this resource.");
         }
         })
         .finally(() => {

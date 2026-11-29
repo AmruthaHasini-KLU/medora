@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+        "jwt.secret=local-test-signing-secret-that-is-long-enough",
         "eureka.client.enabled=false"
 })
 class PractitionerServiceIntegrationTest {
@@ -32,15 +33,25 @@ class PractitionerServiceIntegrationTest {
     @Test
     void crudWorkflow_persistsAndUpdatesPractitioner() throws Exception {
         mvc.perform(post("/api/practitioners").contentType(MediaType.APPLICATION_JSON)
+                        .requestAttr("authenticatedUser", "admin@example.test")
+                        .requestAttr("authenticatedRole", "ADMIN")
                         .content("{\"name\":\"Dr Rao\",\"specialization\":\"Cardiology\",\"consultationFee\":500}"))
                 .andExpect(status().isOk());
         Long id = repository.findAll().get(0).getPractitionerId();
 
         mvc.perform(put("/api/practitioners/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .requestAttr("authenticatedUser", "admin@example.test")
+                        .requestAttr("authenticatedRole", "ADMIN")
                         .content("{\"name\":\"Dr Rao Updated\",\"specialization\":\"Neurology\",\"consultationFee\":700}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.specialization").value("Neurology"));
-        mvc.perform(get("/api/practitioners/" + id)).andExpect(status().isOk());
-        mvc.perform(delete("/api/practitioners/" + id)).andExpect(status().isOk());
+        mvc.perform(get("/api/practitioners/" + id)
+                        .requestAttr("authenticatedUser", "patient@example.test")
+                        .requestAttr("authenticatedRole", "PATIENT"))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/api/practitioners/" + id)
+                        .requestAttr("authenticatedUser", "admin@example.test")
+                        .requestAttr("authenticatedRole", "ADMIN"))
+                .andExpect(status().isOk());
         assertFalse(repository.existsById(id));
     }
 }
